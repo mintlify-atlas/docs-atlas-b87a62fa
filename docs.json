@@ -45,6 +45,7 @@
             "group": "Integrations",
             "pages": [
               "integrations/webflow",
+              "integrations/google-analytics",
               "integrations/slack",
               "integrations/webhooks"
             ]
