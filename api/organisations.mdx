@@ -1,0 +1,739 @@
+---
+title: 'Organisations API'
+description: 'Manage organisations, members, invites, and usage'
+---
+
+## Overview
+
+Organisations enable team collaboration by grouping users, jobs, and resources under a single account. Each user can belong to multiple organisations and switch between them.
+
+## List Organisations
+
+<CodeGroup>
+```bash Request
+GET /v1/organisations
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "organisations": [
+      {
+        "id": "org_456def",
+        "name": "Example Organisation",
+        "created_at": "2023-05-18T10:00:00Z"
+      }
+    ],
+    "active_organisation_id": "org_456def"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Response Fields
+
+<ResponseField name="organisations" type="array">
+  Array of organisations the user belongs to
+</ResponseField>
+
+<ResponseField name="active_organisation_id" type="string">
+  ID of the currently active organisation for this user
+</ResponseField>
+
+---
+
+## Create Organisation
+
+<CodeGroup>
+```bash Request
+POST /v1/organisations
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "My Company"
+}
+```
+
+```json Response (201)
+{
+  "status": "success",
+  "data": {
+    "organisation": {
+      "id": "org_789ghi",
+      "name": "My Company",
+      "created_at": "2023-05-18T12:34:56Z",
+      "updated_at": "2023-05-18T12:34:56Z"
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  Organisation name (max 100 characters)
+</ParamField>
+
+### Behaviour
+
+- Creating user is automatically added as an admin member
+- New organisation is automatically set as the user's active organisation
+
+---
+
+## Switch Active Organisation
+
+<CodeGroup>
+```bash Request
+POST /v1/organisations/switch
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "organisation_id": "org_456def"
+}
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "organisation": {
+      "id": "org_456def",
+      "name": "Example Organisation",
+      "created_at": "2023-05-18T10:00:00Z",
+      "updated_at": "2023-05-18T10:00:00Z"
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="organisation_id" type="string" required>
+  ID of organisation to switch to (user must be a member)
+</ParamField>
+
+---
+
+## Get Current Organisation
+
+<CodeGroup>
+```bash Request
+GET /v1/organisations/current
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "id": "org_456def",
+    "name": "Example Organisation",
+    "members": [
+      {
+        "id": "user_123",
+        "email": "user@example.com",
+        "full_name": "John Doe",
+        "role": "owner",
+        "joined_at": "2023-05-18T10:00:00Z"
+      }
+    ],
+    "usage": {
+      "jobs_this_month": 15,
+      "pages_crawled_this_month": 2500
+    },
+    "created_at": "2023-05-18T10:00:00Z"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Response Fields
+
+<ResponseField name="members" type="array">
+  Organisation members
+  
+  <ResponseField name="members[].id" type="string">
+    User identifier
+  </ResponseField>
+  
+  <ResponseField name="members[].email" type="string">
+    User email address
+  </ResponseField>
+  
+  <ResponseField name="members[].role" type="string">
+    Member role: `admin` or `member`
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="usage" type="object">
+  Current usage statistics
+  
+  <ResponseField name="usage.jobs_this_month" type="integer">
+    Number of jobs created this month
+  </ResponseField>
+  
+  <ResponseField name="usage.pages_crawled_this_month" type="integer">
+    Number of pages crawled this month
+  </ResponseField>
+</ResponseField>
+
+---
+
+## List Members
+
+<CodeGroup>
+```bash Request
+GET /v1/organisations/members
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "members": [
+      {
+        "id": "user_123",
+        "email": "user@example.com",
+        "first_name": "John",
+        "last_name": "Doe",
+        "full_name": "John Doe",
+        "role": "admin",
+        "created_at": "2023-05-18T10:00:00Z"
+      }
+    ],
+    "current_user_id": "user_123",
+    "current_user_role": "admin"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Response Fields
+
+<ResponseField name="members" type="array">
+  Array of organisation members
+</ResponseField>
+
+<ResponseField name="current_user_id" type="string">
+  ID of the authenticated user making the request
+</ResponseField>
+
+<ResponseField name="current_user_role" type="string">
+  Role of the authenticated user in this organisation
+</ResponseField>
+
+---
+
+## Update Member Role
+
+<CodeGroup>
+```bash Request
+PATCH /v1/organisations/members/{member_id}
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "member_id": "user_456",
+    "role": "admin"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="member_id" type="string" required>
+  User ID of the member to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="role" type="string" required>
+  New role: `admin` or `member`
+</ParamField>
+
+### Requirements
+
+- Only organisation admins can update member roles
+- Cannot change your own role
+- Organisation must always have at least one admin (cannot demote last admin)
+
+---
+
+## Remove Member
+
+<CodeGroup>
+```bash Request
+DELETE /v1/organisations/members/{member_id}
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "member_id": "user_456"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="member_id" type="string" required>
+  User ID of the member to remove
+</ParamField>
+
+### Requirements
+
+- Only organisation admins can remove members
+- Organisation must always have at least one admin (cannot remove last admin)
+
+---
+
+## List Invites
+
+<CodeGroup>
+```bash Request
+GET /v1/organisations/invites
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "invites": [
+      {
+        "id": "inv_123",
+        "email": "newuser@example.com",
+        "role": "member",
+        "invite_link": "https://adapt.app.goodnative.co/welcome?token=abc123",
+        "created_at": "2023-05-18T12:00:00Z",
+        "expires_at": "2023-05-25T12:00:00Z"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Response Fields
+
+<ResponseField name="invites" type="array">
+  Array of pending invites
+</ResponseField>
+
+<ResponseField name="invites[].invite_link" type="string">
+  Full URL to send to the invitee
+</ResponseField>
+
+---
+
+## Create Invite
+
+<CodeGroup>
+```bash Request
+POST /v1/organisations/invites
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "email": "newuser@example.com",
+  "role": "member"
+}
+```
+
+```json Response (201)
+{
+  "status": "success",
+  "data": {
+    "invite": {
+      "id": "inv_123",
+      "email": "newuser@example.com",
+      "role": "member",
+      "email_delivery": "sent",
+      "created_at": "2023-05-18T12:34:56Z",
+      "expires_at": "2023-05-25T12:34:56Z"
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Valid email address of person to invite
+</ParamField>
+
+<ParamField body="role" type="string" default="member">
+  Role to assign: `admin` or `member`
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="email_delivery" type="string">
+  Email delivery status: `sent`, `failed`, `skipped`
+</ResponseField>
+
+### Behaviour
+
+- Invites expire after 7 days
+- Email is sent automatically via Loops (if configured)
+- Only organisation admins can create invites
+- Cannot invite users who are already members
+
+---
+
+## Preview Invite (Public)
+
+<CodeGroup>
+```bash Request
+GET /v1/organisations/invites/preview?token=abc123
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "invite": {
+      "email": "newuser@example.com",
+      "role": "member",
+      "organisation_id": "org_456def",
+      "organisation_name": "Example Organisation",
+      "inviter_name": "John Doe",
+      "expires_at": "2023-05-25T12:34:56Z"
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="token" type="string" required>
+  Invite token from the invite link
+</ParamField>
+
+<Note>
+  This endpoint is public (no authentication required) so users can preview the invite before signing up or logging in.
+</Note>
+
+---
+
+## Accept Invite
+
+<CodeGroup>
+```bash Request
+POST /v1/organisations/invites/accept
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "token": "abc123"
+}
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "organisation_id": "org_456def",
+    "role": "member",
+    "active_organisation_set": true,
+    "active_organisation_attempts": 1
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="token" type="string" required>
+  Invite token from the invite link
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="active_organisation_set" type="boolean">
+  Whether the new organisation was set as active (may retry in background if false)
+</ResponseField>
+
+---
+
+## Revoke Invite
+
+<CodeGroup>
+```bash Request
+DELETE /v1/organisations/invites/{invite_id}
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "invite_id": "inv_123"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="invite_id" type="string" required>
+  Unique invite identifier
+</ParamField>
+
+---
+
+## Get Usage
+
+<CodeGroup>
+```bash Request
+GET /v1/usage
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "usage": {
+      "daily_used": 150,
+      "daily_limit": 5000,
+      "monthly_used": 2500,
+      "plan_id": "professional"
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Response Fields
+
+<ResponseField name="usage.daily_used" type="integer">
+  Pages crawled today
+</ResponseField>
+
+<ResponseField name="usage.daily_limit" type="integer">
+  Daily page limit for current plan
+</ResponseField>
+
+<ResponseField name="usage.monthly_used" type="integer">
+  Pages crawled this month
+</ResponseField>
+
+<ResponseField name="usage.plan_id" type="string">
+  Current subscription plan identifier
+</ResponseField>
+
+---
+
+## Get Usage History
+
+<CodeGroup>
+```bash Request
+GET /v1/usage/history?days=30
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "days": 30,
+    "usage": [
+      {
+        "usage_date": "2023-05-18",
+        "pages_processed": 150,
+        "jobs_created": 2
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="days" type="integer" default={30}>
+  Number of days of history to retrieve (max 365)
+</ParamField>
+
+---
+
+## Update Plan
+
+<CodeGroup>
+```bash Request
+PUT /v1/organisations/plan
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "plan_id": "professional"
+}
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "plan_id": "professional"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="plan_id" type="string" required>
+  Plan identifier (e.g., "starter", "professional", "enterprise")
+</ParamField>
+
+### Requirements
+
+- Only organisation admins can update the plan
+- Plan must exist and be active
+
+---
+
+## Get Available Plans
+
+<CodeGroup>
+```bash Request
+GET /v1/plans
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "plans": [
+      {
+        "id": "starter",
+        "name": "starter",
+        "display_name": "Starter",
+        "daily_page_limit": 1000,
+        "monthly_price_cents": 0
+      },
+      {
+        "id": "professional",
+        "name": "professional",
+        "display_name": "Professional",
+        "daily_page_limit": 5000,
+        "monthly_price_cents": 4900
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+<Note>
+  This endpoint is public (no authentication required) for use on pricing pages.
+</Note>
+
+### Response Fields
+
+<ResponseField name="plans" type="array">
+  Array of available subscription plans
+  
+  <ResponseField name="plans[].id" type="string">
+    Plan identifier
+  </ResponseField>
+  
+  <ResponseField name="plans[].display_name" type="string">
+    Human-readable plan name
+  </ResponseField>
+  
+  <ResponseField name="plans[].daily_page_limit" type="integer">
+    Maximum pages per day
+  </ResponseField>
+  
+  <ResponseField name="plans[].monthly_price_cents" type="integer">
+    Monthly price in cents (0 for free plans)
+  </ResponseField>
+</ResponseField>

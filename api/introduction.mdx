@@ -1,0 +1,206 @@
+---
+title: API Introduction
+description: Overview of the Adapt REST API, base URLs, versioning, and getting started
+---
+
+## Overview
+
+The Adapt API is a RESTful HTTP API that enables you to programmatically manage web scraping jobs, monitor crawl progress, and analyse results. All endpoints return JSON responses with a consistent format.
+
+## Base URLs
+
+Adapt uses different base URLs depending on your environment:
+
+<ParamField path="Local Development" type="string">
+  ```
+  http://localhost:8080
+  ```
+  Use this URL when running Adapt locally for testing and development.
+</ParamField>
+
+<ParamField path="Production" type="string">
+  ```
+  https://adapt.app.goodnative.co
+  ```
+  The live application URL for production API access.
+</ParamField>
+
+<Note>
+  The marketing website at `https://goodnative.co` does not serve API endpoints.
+</Note>
+
+## Versioning
+
+All API endpoints are versioned under the `/v1/` prefix to ensure backward compatibility:
+
+```bash
+https://adapt.app.goodnative.co/v1/jobs
+```
+
+When breaking changes are introduced, a new version (e.g., `/v2/`) will be released while maintaining support for existing versions.
+
+## Request Format
+
+All POST, PUT, and PATCH requests must include a `Content-Type` header:
+
+```bash
+Content-Type: application/json
+```
+
+Request bodies should be valid JSON:
+
+```json
+{
+  "domain": "example.com",
+  "options": {
+    "use_sitemap": true,
+    "max_pages": 100
+  }
+}
+```
+
+## Response Format
+
+All API responses follow a standardised format with consistent structure.
+
+### Success Response
+
+Successful requests return a `200` or `201` status code:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": "job_123abc",
+    "domain": "example.com",
+    "status": "running"
+  },
+  "message": "Job created successfully",
+  "request_id": "req_a1b2c3d4"
+}
+```
+
+<ResponseField name="status" type="string" required>
+  Always `"success"` for successful responses.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The response payload. Structure varies by endpoint.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Human-readable description of the operation result.
+</ResponseField>
+
+<ResponseField name="request_id" type="string">
+  Unique identifier for this request. Include this when reporting issues.
+</ResponseField>
+
+### Error Response
+
+Failed requests return appropriate HTTP status codes (400-599):
+
+```json
+{
+  "status": 400,
+  "message": "Invalid job configuration",
+  "code": "VALIDATION_ERROR",
+  "request_id": "req_a1b2c3d4"
+}
+```
+
+<ResponseField name="status" type="integer" required>
+  HTTP status code (400, 401, 403, 404, 500, etc.).
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable error description.
+</ResponseField>
+
+<ResponseField name="code" type="string" required>
+  Machine-readable error code for programmatic handling.
+</ResponseField>
+
+<ResponseField name="request_id" type="string">
+  Unique request identifier for debugging and support.
+</ResponseField>
+
+See the [Errors](/api/errors) page for a complete list of error codes.
+
+## Rate Limiting
+
+The API implements rate limiting to ensure fair usage:
+
+- **IP-based**: 5 requests per second per IP address
+- **Burst capacity**: 5 requests
+
+When you exceed the rate limit, the API returns a `429 Too Many Requests` response:
+
+```json
+{
+  "status": 429,
+  "message": "Too many requests, please retry shortly",
+  "code": "RATE_LIMIT_EXCEEDED",
+  "request_id": "req_a1b2c3d4"
+}
+```
+
+The response includes a `Retry-After` header indicating how many seconds to wait:
+
+```
+Retry-After: 3
+```
+
+## CORS Support
+
+The API implements CORS (Cross-Origin Resource Sharing) to allow browser-based applications to make requests:
+
+- Preflight requests are handled automatically
+- Appropriate CORS headers are included in responses
+- Authentication tokens are supported in cross-origin requests
+
+## Health Checks
+
+Two health check endpoints are available without authentication:
+
+<ParamField path="/health" type="GET">
+  Basic service health check
+</ParamField>
+
+<ParamField path="/health/db" type="GET">
+  Database connectivity health check
+</ParamField>
+
+```bash
+curl https://adapt.app.goodnative.co/health
+```
+
+```json
+{
+  "status": "healthy",
+  "timestamp": "2026-03-03T12:34:56Z",
+  "service": "adapt-api",
+  "version": "1.0.0"
+}
+```
+
+## Getting Started
+
+1. **Authenticate**: Obtain a JWT token from Supabase Auth or create an API key
+2. **Make requests**: Include your token in the `Authorization` header
+3. **Handle responses**: Check the `status` field and handle errors appropriately
+
+```bash
+curl -X POST https://adapt.app.goodnative.co/v1/jobs \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "domain": "example.com",
+    "options": {
+      "use_sitemap": true,
+      "max_pages": 100
+    }
+  }'
+```
+
+Next, learn about [authentication](/api/authentication) or explore the [error codes](/api/errors).

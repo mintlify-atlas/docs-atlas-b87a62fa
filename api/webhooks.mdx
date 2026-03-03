@@ -1,0 +1,356 @@
+---
+title: 'Webhooks API'
+description: 'Configure webhook notifications for job events (planned feature)'
+---
+
+## Overview
+
+<Warning>
+  Webhooks are a planned feature and not yet implemented. This documentation describes the intended functionality.
+</Warning>
+
+Webhooks enable real-time notifications when jobs complete, fail, or encounter issues. You can register webhook endpoints to receive POST requests with event data.
+
+## Register Webhook
+
+<CodeGroup>
+```bash Request (Planned)
+POST /v1/webhooks
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "url": "https://example.com/webhooks/adapt",
+  "events": ["job.completed", "job.failed"],
+  "secret": "webhook_secret_123"
+}
+```
+
+```json Response (201) (Planned)
+{
+  "status": "success",
+  "data": {
+    "id": "wh_abc123",
+    "url": "https://example.com/webhooks/adapt",
+    "events": ["job.completed", "job.failed"],
+    "is_active": true,
+    "created_at": "2023-05-18T12:34:56Z"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="url" type="string" required>
+  HTTPS endpoint to receive webhook POST requests
+</ParamField>
+
+<ParamField body="events" type="array" required>
+  Array of event types to subscribe to:
+  - `job.completed`: Job finished successfully
+  - `job.failed`: Job failed with errors
+  - `job.cancelled`: Job was cancelled
+  - `task.failed`: Individual task failed (high volume)
+</ParamField>
+
+<ParamField body="secret" type="string" required>
+  Secret key for HMAC signature verification
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="string">
+  Unique webhook identifier
+</ResponseField>
+
+<ResponseField name="url" type="string">
+  Registered webhook endpoint URL
+</ResponseField>
+
+<ResponseField name="events" type="array">
+  Subscribed event types
+</ResponseField>
+
+<ResponseField name="is_active" type="boolean">
+  Whether webhook is currently enabled
+</ResponseField>
+
+---
+
+## Webhook Events
+
+### Job Completed Event
+
+```json
+{
+  "event": "job.completed",
+  "timestamp": "2023-05-18T12:34:56Z",
+  "data": {
+    "job_id": "job_123abc",
+    "domain": "example.com",
+    "status": "completed",
+    "total_tasks": 150,
+    "completed_tasks": 150,
+    "failed_tasks": 0,
+    "stats": {
+      "avg_response_time": 234,
+      "cache_hit_ratio": 0.85,
+      "total_bytes": 2048576
+    },
+    "created_at": "2023-05-18T12:00:00Z",
+    "completed_at": "2023-05-18T12:34:56Z"
+  },
+  "signature": "sha256=..."
+}
+```
+
+### Job Failed Event
+
+```json
+{
+  "event": "job.failed",
+  "timestamp": "2023-05-18T12:34:56Z",
+  "data": {
+    "job_id": "job_123abc",
+    "domain": "example.com",
+    "status": "failed",
+    "error_message": "Connection timeout",
+    "total_tasks": 150,
+    "completed_tasks": 45,
+    "failed_tasks": 105,
+    "created_at": "2023-05-18T12:00:00Z",
+    "failed_at": "2023-05-18T12:34:56Z"
+  },
+  "signature": "sha256=..."
+}
+```
+
+### Job Cancelled Event
+
+```json
+{
+  "event": "job.cancelled",
+  "timestamp": "2023-05-18T12:34:56Z",
+  "data": {
+    "job_id": "job_123abc",
+    "domain": "example.com",
+    "status": "cancelled",
+    "total_tasks": 150,
+    "completed_tasks": 45,
+    "created_at": "2023-05-18T12:00:00Z",
+    "cancelled_at": "2023-05-18T12:34:56Z"
+  },
+  "signature": "sha256=..."
+}
+```
+
+---
+
+## Webhook Signature Verification
+
+Each webhook request includes an HMAC-SHA256 signature in the `signature` field. Verify this signature to ensure the request came from Adapt.
+
+### Verification Process
+
+1. Extract the signature from the `signature` field
+2. Compute HMAC-SHA256 of the raw request body using your webhook secret
+3. Compare the computed signature with the received signature
+
+### Example (Node.js)
+
+```javascript
+const crypto = require('crypto');
+
+function verifyWebhookSignature(payload, signature, secret) {
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+  
+  return `sha256=${expectedSignature}` === signature;
+}
+```
+
+### Example (Python)
+
+```python
+import hmac
+import hashlib
+import json
+
+def verify_webhook_signature(payload, signature, secret):
+    expected_signature = hmac.new(
+        secret.encode('utf-8'),
+        json.dumps(payload).encode('utf-8'),
+        hashlib.sha256
+    ).hexdigest()
+    
+    return f"sha256={expected_signature}" == signature
+```
+
+---
+
+## List Webhooks
+
+<CodeGroup>
+```bash Request (Planned)
+GET /v1/webhooks
+Authorization: Bearer <token>
+```
+
+```json Response (200) (Planned)
+{
+  "status": "success",
+  "data": {
+    "webhooks": [
+      {
+        "id": "wh_abc123",
+        "url": "https://example.com/webhooks/adapt",
+        "events": ["job.completed", "job.failed"],
+        "is_active": true,
+        "created_at": "2023-05-18T12:34:56Z"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+---
+
+## Update Webhook
+
+<CodeGroup>
+```bash Request (Planned)
+PUT /v1/webhooks/{webhook_id}
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "events": ["job.completed"],
+  "is_active": true
+}
+```
+
+```json Response (200) (Planned)
+{
+  "status": "success",
+  "data": {
+    "id": "wh_abc123",
+    "url": "https://example.com/webhooks/adapt",
+    "events": ["job.completed"],
+    "is_active": true,
+    "updated_at": "2023-05-18T12:34:56Z"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="events" type="array">
+  Update subscribed event types
+</ParamField>
+
+<ParamField body="is_active" type="boolean">
+  Enable or disable webhook
+</ParamField>
+
+---
+
+## Delete Webhook
+
+<CodeGroup>
+```bash Request (Planned)
+DELETE /v1/webhooks/{webhook_id}
+Authorization: Bearer <token>
+```
+
+```json Response (200) (Planned)
+{
+  "status": "success",
+  "data": {
+    "id": "wh_abc123",
+    "status": "deleted"
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+---
+
+## Best Practices
+
+### Handle Retries
+
+Adapt will retry failed webhook deliveries with exponential backoff:
+- Initial attempt: immediate
+- 1st retry: after 1 minute
+- 2nd retry: after 5 minutes
+- 3rd retry: after 15 minutes
+- Final retry: after 1 hour
+
+Your endpoint should:
+- Return 2xx status code to acknowledge receipt
+- Process webhooks idempotently (same webhook may be delivered multiple times)
+- Respond quickly (under 5 seconds)
+
+### Security
+
+- Always verify webhook signatures
+- Use HTTPS endpoints only
+- Keep webhook secrets secure
+- Implement rate limiting on your endpoint
+
+### Error Handling
+
+```javascript
+app.post('/webhooks/adapt', async (req, res) => {
+  try {
+    // Verify signature first
+    if (!verifyWebhookSignature(req.body, req.body.signature, SECRET)) {
+      return res.status(401).send('Invalid signature');
+    }
+    
+    // Respond immediately
+    res.status(200).send('OK');
+    
+    // Process webhook asynchronously
+    await processWebhookAsync(req.body);
+  } catch (error) {
+    console.error('Webhook processing error:', error);
+    res.status(500).send('Internal error');
+  }
+});
+```
+
+---
+
+## Roadmap
+
+Webhooks are planned for implementation in Q2 2024. The feature will include:
+
+- Full CRUD operations for webhook management
+- Automatic retry logic with exponential backoff
+- Webhook delivery logs and debugging tools
+- Test webhook functionality
+- Support for additional event types
+
+Check the Adapt GitHub repository for updates on webhook availability.

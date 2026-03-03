@@ -1,0 +1,402 @@
+---
+title: 'Tasks API'
+description: 'List and filter individual page crawl tasks within a job'
+---
+
+## Overview
+
+Tasks represent individual page crawls within a job. Each task tracks the crawl status, response time, cache performance, and any errors for a specific URL.
+
+## List Tasks for Job
+
+<CodeGroup>
+```bash Request
+GET /v1/jobs/{job_id}/tasks?page=1&limit=50&status=failed&status_code=404
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "tasks": [
+      {
+        "id": "task_789xyz",
+        "job_id": "job_123abc",
+        "url": "https://example.com/page1",
+        "status": "failed",
+        "status_code": 404,
+        "response_time": null,
+        "cache_status": "miss",
+        "content_length": 0,
+        "content_type": null,
+        "error_message": "Page not found",
+        "attempts": 3,
+        "discovered_from": "sitemap",
+        "redirect_url": null,
+        "created_at": "2023-05-18T12:35:01Z",
+        "updated_at": "2023-05-18T12:40:15Z",
+        "completed_at": "2023-05-18T12:40:15Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 50,
+      "total": 2,
+      "total_pages": 1,
+      "has_next": false,
+      "has_prev": false,
+      "next_page": null,
+      "prev_page": null
+    },
+    "summary": {
+      "total_tasks": 150,
+      "by_status": {
+        "completed": 145,
+        "failed": 5,
+        "pending": 0,
+        "running": 0
+      },
+      "by_status_code": {
+        "200": 145,
+        "404": 3,
+        "500": 2
+      },
+      "performance": {
+        "avg_response_time": 234,
+        "median_response_time": 198,
+        "slow_pages_count": 12,
+        "fast_pages_count": 133
+      }
+    }
+  },
+  "meta": {
+    "timestamp": "2023-05-18T12:34:56Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="job_id" type="string" required>
+  Unique job identifier
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="limit" type="integer" default={50}>
+  Results per page (max 200)
+</ParamField>
+
+<ParamField query="offset" type="integer" default={0}>
+  Number of results to skip
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by task status: `pending`, `running`, `completed`, `failed`
+</ParamField>
+
+<ParamField query="cache" type="string">
+  Filter by cache status: `hit`, `miss`
+  
+  - `miss`: Pages with MISS or EXPIRED cache status (could benefit from cache warming)
+  - `hit`: Pages with HIT or DYNAMIC cache status (cache performing optimally)
+</ParamField>
+
+<ParamField query="path" type="string">
+  Filter by path keyword (case-insensitive partial match)
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Sort field and direction. Add `-` prefix for descending order.
+  
+  Available fields:
+  - `path`: URL path
+  - `status`: Task status
+  - `response_time`: Response time in milliseconds
+  - `cache_status`: Cache status
+  - `second_response_time`: Second request response time
+  - `status_code`: HTTP status code
+  - `page_views_7d`: Page views (last 7 days)
+  - `page_views_28d`: Page views (last 28 days)
+  - `page_views_180d`: Page views (last 180 days)
+  - `created_at`: Creation timestamp (default)
+  
+  Examples: `sort=response_time`, `sort=-page_views_7d`
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="tasks" type="array">
+  Array of task objects
+</ResponseField>
+
+<ResponseField name="tasks[].id" type="string">
+  Unique task identifier
+</ResponseField>
+
+<ResponseField name="tasks[].job_id" type="string">
+  Parent job identifier
+</ResponseField>
+
+<ResponseField name="tasks[].url" type="string">
+  Full URL that was crawled
+</ResponseField>
+
+<ResponseField name="tasks[].path" type="string">
+  URL path component
+</ResponseField>
+
+<ResponseField name="tasks[].host" type="string">
+  Hostname (only included if different from job domain)
+</ResponseField>
+
+<ResponseField name="tasks[].status" type="string">
+  Task status: `pending`, `running`, `completed`, `failed`
+</ResponseField>
+
+<ResponseField name="tasks[].status_code" type="integer">
+  HTTP status code (e.g., 200, 404, 500)
+</ResponseField>
+
+<ResponseField name="tasks[].response_time" type="integer">
+  Response time in milliseconds
+</ResponseField>
+
+<ResponseField name="tasks[].cache_status" type="string">
+  Cache status: `HIT`, `MISS`, `EXPIRED`, `DYNAMIC`
+</ResponseField>
+
+<ResponseField name="tasks[].second_response_time" type="integer">
+  Response time of second request (for cache validation)
+</ResponseField>
+
+<ResponseField name="tasks[].second_cache_status" type="string">
+  Cache status of second request
+</ResponseField>
+
+<ResponseField name="tasks[].content_type" type="string">
+  Content-Type header value
+</ResponseField>
+
+<ResponseField name="tasks[].error" type="string">
+  Error message if task failed
+</ResponseField>
+
+<ResponseField name="tasks[].source_type" type="string">
+  How the URL was discovered: `sitemap`, `link_crawl`, `manual`
+</ResponseField>
+
+<ResponseField name="tasks[].source_url" type="string">
+  URL where this page was discovered (for link crawl)
+</ResponseField>
+
+<ResponseField name="tasks[].retry_count" type="integer">
+  Number of retry attempts
+</ResponseField>
+
+<ResponseField name="tasks[].page_views_7d" type="integer">
+  Page views in last 7 days (requires Google Analytics integration)
+</ResponseField>
+
+<ResponseField name="tasks[].page_views_28d" type="integer">
+  Page views in last 28 days (requires Google Analytics integration)
+</ResponseField>
+
+<ResponseField name="tasks[].page_views_180d" type="integer">
+  Page views in last 180 days (requires Google Analytics integration)
+</ResponseField>
+
+<ResponseField name="tasks[].created_at" type="string">
+  ISO 8601 timestamp when task was created
+</ResponseField>
+
+<ResponseField name="tasks[].started_at" type="string">
+  ISO 8601 timestamp when task started (null if not started)
+</ResponseField>
+
+<ResponseField name="tasks[].completed_at" type="string">
+  ISO 8601 timestamp when task completed (null if not completed)
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata
+  
+  <ResponseField name="pagination.limit" type="integer">
+    Results per page
+  </ResponseField>
+  
+  <ResponseField name="pagination.offset" type="integer">
+    Current offset
+  </ResponseField>
+  
+  <ResponseField name="pagination.total" type="integer">
+    Total number of tasks
+  </ResponseField>
+  
+  <ResponseField name="pagination.has_next" type="boolean">
+    Whether there are more results
+  </ResponseField>
+  
+  <ResponseField name="pagination.has_prev" type="boolean">
+    Whether there are previous results
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="summary" type="object">
+  Summary statistics for all tasks in the job
+  
+  <ResponseField name="summary.total_tasks" type="integer">
+    Total number of tasks
+  </ResponseField>
+  
+  <ResponseField name="summary.by_status" type="object">
+    Task counts grouped by status
+  </ResponseField>
+  
+  <ResponseField name="summary.by_status_code" type="object">
+    Task counts grouped by HTTP status code
+  </ResponseField>
+  
+  <ResponseField name="summary.performance" type="object">
+    Performance statistics
+  </ResponseField>
+</ResponseField>
+
+---
+
+## Export Task Results
+
+<CodeGroup>
+```bash Request
+GET /v1/jobs/{job_id}/export?type=broken-links
+Authorization: Bearer <token>
+```
+
+```json Response (200)
+{
+  "status": "success",
+  "data": {
+    "job_id": "job_123abc",
+    "domain": "example.com",
+    "status": "completed",
+    "created_at": "2023-05-18T12:34:56Z",
+    "completed_at": "2023-05-18T13:00:00Z",
+    "export_type": "broken-links",
+    "export_time": "2023-05-18T13:05:00Z",
+    "total_tasks": 5,
+    "columns": [
+      {"key": "source_url", "label": "Found on"},
+      {"key": "url", "label": "Broken link"},
+      {"key": "status", "label": "Status"},
+      {"key": "created_at", "label": "Date"}
+    ],
+    "tasks": [
+      {
+        "id": "task_789xyz",
+        "url": "https://example.com/missing",
+        "source_url": "https://example.com/about",
+        "status": "failed",
+        "status_code": 404,
+        "error": "Page not found",
+        "created_at": "2023-05-18T12:35:01Z"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2023-05-18T13:05:00Z",
+    "version": "1.0.0"
+  }
+}
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="job_id" type="string" required>
+  Unique job identifier
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="type" type="string" default="job">
+  Export type:
+  - `job`: All tasks (default)
+  - `broken-links`: Only failed tasks (404s, 500s, etc.)
+  - `slow-pages`: Only pages with response time > 3000ms
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="export_type" type="string">
+  Type of export performed
+</ResponseField>
+
+<ResponseField name="export_time" type="string">
+  ISO 8601 timestamp when export was generated
+</ResponseField>
+
+<ResponseField name="total_tasks" type="integer">
+  Number of tasks included in export (max 10,000)
+</ResponseField>
+
+<ResponseField name="columns" type="array">
+  Column definitions for the exported data
+  
+  <ResponseField name="columns[].key" type="string">
+    Field key in task objects
+  </ResponseField>
+  
+  <ResponseField name="columns[].label" type="string">
+    Human-readable column label
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="tasks" type="array">
+  Array of task objects (structure varies by export type)
+</ResponseField>
+
+---
+
+## Pagination Strategy
+
+- **Default**: 50 results per page (balance of data vs performance)
+- **Maximum**: 200 results per page (prevents overwhelming responses)
+- **Large datasets**: Use filtering to reduce total results before pagination
+- **Export option**: For bulk data access (10,000+ tasks), use the export endpoint
+
+## Use Cases
+
+### Find Broken Links
+
+```bash
+GET /v1/jobs/{job_id}/tasks?status=failed&sort=-page_views_7d
+```
+
+Find failed tasks (404s, 500s) sorted by traffic impact.
+
+### Identify Cache Opportunities
+
+```bash
+GET /v1/jobs/{job_id}/tasks?cache=miss&sort=-response_time
+```
+
+Find pages with cache misses that could benefit from cache warming.
+
+### Monitor High-Traffic Pages
+
+```bash
+GET /v1/jobs/{job_id}/tasks?sort=-page_views_28d&limit=100
+```
+
+View most visited pages to prioritise performance optimisation.
+
+### Find Slow Pages
+
+```bash
+GET /v1/jobs/{job_id}/export?type=slow-pages
+```
+
+Export all pages with response times over 3 seconds.
