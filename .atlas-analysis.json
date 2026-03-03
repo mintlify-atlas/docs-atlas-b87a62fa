@@ -1,0 +1,114 @@
+{
+  "projectType": "saas",
+  "projectName": "Adapt",
+  "projectDescription": "Website health monitoring and cache warming tool with broken link detection, performance tracking, and automated scheduling.",
+  "theme": "mint",
+  "primaryColor": "#FFB800",
+  "lightColor": "#FFF4D6",
+  "darkColor": "#CC9200",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/broken-link-detection",
+              "features/cache-warming",
+              "features/performance-monitoring",
+              "features/scheduled-crawls"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/webflow",
+              "integrations/slack",
+              "integrations/webhooks"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-jobs",
+              "guides/managing-organisations",
+              "guides/understanding-results",
+              "guides/best-practices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/introduction",
+              "api/authentication",
+              "api/errors"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/jobs",
+              "api/tasks",
+              "api/schedulers",
+              "api/organisations",
+              "api/webhooks"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Development",
+        "groups": [
+          {
+            "group": "Contributing",
+            "pages": [
+              "development/setup",
+              "development/architecture",
+              "development/database",
+              "development/testing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Broken link detection and 404 monitoring",
+    "Smart cache warming with automatic retry on cache MISS",
+    "Performance tracking and slow page detection",
+    "Scheduled crawls with configurable intervals",
+    "Webflow OAuth integration with publish webhooks",
+    "Real-time dashboard with WebSocket updates",
+    "Slack notifications for job completion",
+    "Multi-organisation support with row-level security"
+  ],
+  "publicApiSurface": [
+    "POST /v1/jobs - Create a new crawl job",
+    "GET /v1/jobs - List all jobs",
+    "GET /v1/jobs/{id} - Get job details",
+    "POST /v1/jobs/{id}/cancel - Cancel a running job",
+    "GET /v1/jobs/{id}/tasks - List tasks for a job",
+    "GET /v1/jobs/{id}/results - Get job results summary",
+    "GET /v1/jobs/{id}/export - Export task results",
+    "POST /v1/schedulers - Create recurring job schedule",
+    "GET /v1/schedulers - List schedulers",
+    "PUT /v1/schedulers/{id} - Update scheduler",
+    "DELETE /v1/schedulers/{id} - Delete scheduler",
+    "GET /v1/auth/profile - Get user profile",
+    "GET /v1/organisations/current - Get organisation details"
+  ]
+}
